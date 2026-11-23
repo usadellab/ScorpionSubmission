@@ -14,6 +14,10 @@ __version__ = "1.0.2"
 # --- Secure Configuration Loading ---
 # Tokens are read from environment variables for security.
 SCORPION_API_URL = "https://scorpion.bi.denbi.de"
+# Path prefix of the v1 API. The current server serves /denbi/api/v1. The rebuilt
+# server serves /api/v1. Set SCORPION_API_PATH=/api/v1 once the rebuild is live.
+SCORPION_API_PATH = os.getenv("SCORPION_API_PATH", "/denbi/api/v1").rstrip("/")
+SCORPION_API_BASE = f"{SCORPION_API_URL}{SCORPION_API_PATH}"
 SCORPION_API_KEY = os.getenv("SCORPION_API_KEY")
 MATOMO_AUTH_TOKEN = os.getenv("MATOMO_AUTH_TOKEN")
 SERPAPI_KEY = os.getenv("SERPAPI_KEY")
@@ -361,12 +365,21 @@ def get_scholar_citations(publications: list) -> int:
 def get_service_abbreviations() -> dict:
     """Gets all service names and their abbreviations from the ScorPIoN API."""
     print("INFO: Fetching service abbreviations from ScorPIoN API...")
-    url = f"{SCORPION_API_URL}/denbi/api/v1/services"
+    url = f"{SCORPION_API_BASE}/services"
     headers = {"X-API-Key": SCORPION_API_KEY}
+    services = {}
+    page = 0  # The API counts pages from 0.
     try:
-        response = requests.get(url, headers=headers)
-        response.raise_for_status()
-        return {service['name']: service['abbreviation'] for service in response.json().get("result", [])}
+        while True:
+            response = requests.get(url, headers=headers, params={"page": page, "pageSize": 100})
+            response.raise_for_status()
+            body = response.json()
+            result = body.get("result", [])
+            services.update({service['name']: service['abbreviation'] for service in result})
+            total_pages = body.get("metadata", {}).get("totalPages", 1)
+            page += 1
+            if not result or page >= total_pages:
+                return services
     except requests.RequestException as e:
         print(f"ERROR: Could not fetch service list from ScorPIoN: {e}")
         return {}
@@ -380,7 +393,7 @@ def submit_measurements_to_scorpion(service_abbreviation: str, measurements: lis
     if not is_live_run:
         print(f"\n--- [DRY RUN] Submission command for service '{service_abbreviation}' ---")
         json_payload = json.dumps(measurements)
-        url = f"'{SCORPION_API_URL}/denbi/api/v1/measurements?service={service_abbreviation}'"
+        url = f"'{SCORPION_API_BASE}/measurements?service={service_abbreviation}'"
         header_api_key = f"-H 'X-API-Key: {SCORPION_API_KEY}'"
         header_content_type = "-H 'Content-Type: application/json'"
         data_payload = f"-d '{json_payload}'"
@@ -390,7 +403,7 @@ def submit_measurements_to_scorpion(service_abbreviation: str, measurements: lis
         return
 
     print(f"INFO: LIVE MODE: Submitting {len(measurements)} measurements for service '{service_abbreviation}'...")
-    url = f"{SCORPION_API_URL}/denbi/api/v1/measurements"
+    url = f"{SCORPION_API_BASE}/measurements"
     params = {"service": service_abbreviation}
     headers = {"X-API-Key": SCORPION_API_KEY, "Content-Type": "application/json"}
     try:
@@ -399,7 +412,7 @@ def submit_measurements_to_scorpion(service_abbreviation: str, measurements: lis
         print(f"SUCCESS: Successfully submitted data for {service_abbreviation}.")
     except requests.RequestException as e:
         print(f"ERROR: Failed to submit data for {service_abbreviation}: {e}")
-        print(f"Response Body: {e.response.text if e.response else 'No response'}")
+        print(f"Response Body: {e.response.text if e.response is not None else 'No response'}")
 
 def create_measurement(kpi: str, value: any, date: str) -> dict | None:
     """Creates a formatted measurement dictionary, ensuring value is an integer."""
