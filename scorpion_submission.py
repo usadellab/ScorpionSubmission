@@ -59,8 +59,8 @@ SERVICES_CONFIG = [
         ]
     },
     {
-        "display_name": "Mercator4",
-        "scorpion_service_name": "Mercator4 - Protein Function Mapping",
+        "display_name": "Mercator",
+        "scorpion_service_name": "Mercator - Protein Function Mapping",
         "publications": [
             {
                 "title": "Mercator: a fast and simple web server for genome scale functional annotation of plant sequence data",
@@ -69,7 +69,7 @@ SERVICES_CONFIG = [
             }
         ],
         "source_type": "matomo_page_title",
-        "source_details": {"label": " Mercator4 - plant protein functional annotation"},
+        "source_details": {"label": " Mercator - plant protein functional annotation"},
         "executions_local_sources": [
             {"path": "/mnt/webdata/plabipd/projects/MercatorLegacy/work", "type": "directory", "pattern": ""},
             {"path": "/mnt/webdata/plabipd/projects/Mercator/download", "type": "file", "pattern": "_fasta.zip"}
