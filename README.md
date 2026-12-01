@@ -28,7 +28,7 @@ These are services that exist as specific pages or sections within a larger Mato
 
 * **KPIs**: `Unique Users`, `Visits`, `Pageviews`, `Visit Duration`, `Citations`.
 * **Date Source**: Matomo (`Actions.getPageTitles`).
-* **Example Services**: Helixer, Mercator4.
+* **Example Services**: Helixer, Mercator.
 * **Script** `source_type`: `matomo_page_title`
 
 **2. Multi-Page Services (Explicit URL List)**
